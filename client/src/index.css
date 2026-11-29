@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-ivory: #FAF8F4;
+  --color-cream: #FFFDF9;
+  --color-beige: #F2ECE4;
+  --color-sand: #E5DBD0;
+  --color-champagne: #C69C5E;
+  --color-champagne-dark: #A57C40;
+  --color-rose: #E9C6CA;
+  --color-rose-deep: #B86B77;
+  --color-burgundy: #6B1D2F;
+  --color-burgundy-dark: #4E1220;
+  --color-ink: #23191B;
+  --color-muted: #6C5D60;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+  }
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-serif);
+  }
+}
+
+.luxury-card {
+  background: #FFFDF9;
+  border: 1px solid #EAE0D5;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.luxury-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px -18px rgba(107, 29, 47, 0.14);
+  border-color: #C69C5E;
+}
+
+.btn-burgundy {
+  background: linear-gradient(135deg, #6B1D2F 0%, #521322 100%);
+  color: #FAF8F4;
+  transition: all 0.25s ease;
+}
+.btn-burgundy:hover {
+  background: linear-gradient(135deg, #7D2439 0%, #5C1727 100%);
+  box-shadow: 0 10px 24px -8px rgba(107, 29, 47, 0.45);
+}
+
+.btn-champagne {
+  background: linear-gradient(135deg, #CFA86E 0%, #B48747 100%);
+  color: #23191B;
+  transition: all 0.25s ease;
+}
+.btn-champagne:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 10px 24px -8px rgba(198, 156, 94, 0.5);
+}
