@@ -49,7 +49,7 @@ function encodeTursoArg(val) {
     if (!Number.isFinite(val)) return { type: 'null' };
     return Number.isInteger(val)
       ? { type: 'integer', value: String(val) }
-      : { type: 'float', value: String(val) };
+      : { type: 'float', value: val };
   }
   return { type: 'text', value: String(val) };
 }
@@ -518,33 +518,47 @@ async function runMigrationsAndSeed() {
 }
 
 async function seedInitialData() {
-  const existingUserCount = (await db.get('SELECT COUNT(*) as c FROM users')).c;
-  if (existingUserCount === 0) {
+  const adminUser = await db.get("SELECT id FROM users WHERE email = 'admin@noorandzari.in'");
+  let brideUser = await db.get("SELECT id FROM users WHERE email = 'meera@example.com'");
+
+  if (!adminUser || !brideUser) {
     const userSql = `
-      INSERT INTO users (name, email, phone, password_hash, role, loyalty_points, referral_code, membership_tier)
+      INSERT OR IGNORE INTO users (name, email, phone, password_hash, role, loyalty_points, referral_code, membership_tier)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `;
     const adminHash = bcrypt.hashSync('Admin@Noor2026', 10);
     const brideHash = bcrypt.hashSync('Bride@2026', 10);
     await db.run(userSql, 'Ananya Atelier Admin', 'admin@noorandzari.in', '+91 98110 00100', adminHash, 'admin', 0, 'NOORADMIN', 'Atelier');
-    const brideRes = await db.run(userSql, 'Meera Kapoor', 'meera@example.com', '+91 98201 44512', brideHash, 'customer', 850, 'MEERA2500', 'Royal Gold');
+    await db.run(userSql, 'Meera Kapoor', 'meera@example.com', '+91 98201 44512', brideHash, 'customer', 850, 'MEERA2500', 'Royal Gold');
+    brideUser = await db.get("SELECT id FROM users WHERE email = 'meera@example.com'");
+  }
 
-    await db.run(
-      `INSERT INTO user_addresses (user_id, label, full_name, phone, line1, line2, city, state, pincode, is_default)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      brideRes.lastInsertRowid, 'Home (South Delhi)', 'Meera Kapoor', '+91 98201 44512', 'B-42, Defence Colony', 'Near Main Market', 'New Delhi', 'Delhi', '110024', 1
-    );
+  if (brideUser) {
+    const addrCount = (await db.get('SELECT COUNT(*) as c FROM user_addresses WHERE user_id = ?', brideUser.id)).c;
+    if (addrCount === 0) {
+      await db.run(
+        `INSERT INTO user_addresses (user_id, label, full_name, phone, line1, line2, city, state, pincode, is_default)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        brideUser.id, 'Home (South Delhi)', 'Meera Kapoor', '+91 98201 44512', 'B-42, Defence Colony', 'Near Main Market', 'New Delhi', 'Delhi', '110024', 1
+      );
+    }
 
-    await db.run(
-      `INSERT INTO user_measurements (user_id, bust, waist, hip, shoulder, height_cm, dress_length, recommended_size, fit_notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      brideRes.lastInsertRowid, 35, 28, 38, 14.5, 165, 'Floor Length (58 in)', 'M', 'Prefer slightly tailored waist with 1-inch blouse margin.'
-    );
+    const measCount = (await db.get('SELECT COUNT(*) as c FROM user_measurements WHERE user_id = ?', brideUser.id)).c;
+    if (measCount === 0) {
+      await db.run(
+        `INSERT OR IGNORE INTO user_measurements (user_id, bust, waist, hip, shoulder, height_cm, dress_length, recommended_size, fit_notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        brideUser.id, 35, 28, 38, 14.5, 165, 'Floor Length (58 in)', 'M', 'Prefer slightly tailored waist with 1-inch blouse margin.'
+      );
+    }
 
-    const chkSql = 'INSERT INTO wedding_checklist (user_id, title, occasion, due_date, completed) VALUES (?, ?, ?, ?, ?)';
-    await db.run(chkSql, brideRes.lastInsertRowid, 'Book Bridal Lehenga & Trial Fitting', 'Wedding Ceremony', '2026-12-10', 1);
-    await db.run(chkSql, brideRes.lastInsertRowid, 'Reserve Haldi & Mehndi Outfits', 'Pre-Wedding', '2026-12-14', 0);
-    await db.run(chkSql, brideRes.lastInsertRowid, 'Add Kundan Polki Jewellery & Bridal MUA', 'Complete Your Look', '2026-12-18', 0);
+    const chkCount = (await db.get('SELECT COUNT(*) as c FROM wedding_checklist WHERE user_id = ?', brideUser.id)).c;
+    if (chkCount === 0) {
+      const chkSql = 'INSERT INTO wedding_checklist (user_id, title, occasion, due_date, completed) VALUES (?, ?, ?, ?, ?)';
+      await db.run(chkSql, brideUser.id, 'Book Bridal Lehenga & Trial Fitting', 'Wedding Ceremony', '2026-12-10', 1);
+      await db.run(chkSql, brideUser.id, 'Reserve Haldi & Mehndi Outfits', 'Pre-Wedding', '2026-12-14', 0);
+      await db.run(chkSql, brideUser.id, 'Add Kundan Polki Jewellery & Bridal MUA', 'Complete Your Look', '2026-12-18', 0);
+    }
   }
 
   const catCount = (await db.get('SELECT COUNT(*) as c FROM categories')).c;
@@ -563,14 +577,14 @@ async function seedInitialData() {
       ['mens-wedding-wear', "Men's Wedding Wear", 'Royal Sherwanis & Bandhgalas', 'Tailored raw silk sherwanis and coordinate groom ensembles for couple matching.', '/images/dress-mens-1.jpg', 11, 0],
     ];
     for (const c of categories) {
-      await db.run('INSERT INTO categories (slug, name, tagline, description, image_url, sort_order, is_bridal) VALUES (?, ?, ?, ?, ?, ?, ?)', ...c);
+      await db.run('INSERT OR IGNORE INTO categories (slug, name, tagline, description, image_url, sort_order, is_bridal) VALUES (?, ?, ?, ?, ?, ?, ?)', ...c);
     }
   }
 
   const dressCount = (await db.get('SELECT COUNT(*) as c FROM dresses')).c;
   if (dressCount === 0) {
     const dressSql = `
-      INSERT INTO dresses (
+      INSERT OR IGNORE INTO dresses (
         slug, name, designer, category_slug, occasion,
         original_price, rental_price_3day, rental_price_5day, rental_price_7day, security_deposit,
         sizes_json, size_stock_json, colors_json, fabric, embroidery, description,
@@ -978,7 +992,7 @@ async function seedInitialData() {
   const couponCount = (await db.get('SELECT COUNT(*) as c FROM coupons')).c;
   if (couponCount === 0) {
     const cSql = `
-      INSERT INTO coupons (code, title, description, discount_type, discount_value, max_discount, min_order, tag, valid_until, is_active)
+      INSERT OR IGNORE INTO coupons (code, title, description, discount_type, discount_value, max_discount, min_order, tag, valid_until, is_active)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
     `;
     await db.run(cSql, 'FIRSTLUXE20', 'First Bridal Booking — 20% Off', 'Enjoy 20% off (up to ₹6,000) on your very first designer rental.', 'PERCENT', 20, 6000, 5000, 'FIRST_BOOKING', '2026-12-31');
@@ -990,7 +1004,7 @@ async function seedInitialData() {
   const zoneCount = (await db.get('SELECT COUNT(*) as c FROM delivery_zones')).c;
   if (zoneCount === 0) {
     const zSql = `
-      INSERT INTO delivery_zones (pincode, city, area, hub_name, express_30min_supported, partner_available, same_day_supported, standard_days, express_fee, same_day_fee, scheduled_fee, lat, lng)
+      INSERT OR IGNORE INTO delivery_zones (pincode, city, area, hub_name, express_30min_supported, partner_available, same_day_supported, standard_days, express_fee, same_day_fee, scheduled_fee, lat, lng)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
     await db.run(zSql, '110024', 'New Delhi', 'Defence Colony & South Ex', 'Noor & Zari South Delhi Flagship Hub', 1, 1, 1, 1, 499, 249, 0, 28.5733, 77.2325);
@@ -1028,55 +1042,63 @@ async function seedInitialData() {
   }
 
   const bookingCount = (await db.get('SELECT COUNT(*) as c FROM bookings')).c;
-  if (bookingCount === 0) {
-    const b1 = await db.run(
-      `INSERT INTO bookings (booking_code, user_id, status, payment_method, payment_mode, payment_status, subtotal_rental, styling_total, security_deposit, delivery_fee, discount_amount, coupon_code, total_payable, delivery_type, delivery_address_json, delivery_eta, delivery_partner_note)
+  if (bookingCount === 0 && brideUser) {
+    await db.run(
+      `INSERT OR IGNORE INTO bookings (booking_code, user_id, status, payment_method, payment_mode, payment_status, subtotal_rental, styling_total, security_deposit, delivery_fee, discount_amount, coupon_code, total_payable, delivery_type, delivery_address_json, delivery_eta, delivery_partner_note)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      'NZ-2026-1001', 2, 'OUT_FOR_DELIVERY', 'UPI', 'SANDBOX_DEMO', 'PAID_SANDBOX',
+      'NZ-2026-1001', brideUser.id, 'OUT_FOR_DELIVERY', 'UPI', 'SANDBOX_DEMO', 'PAID_SANDBOX',
       24999, 4500, 15000, 499, 5000, 'SHAADI5000', 39998,
       'EXPRESS_30MIN',
       JSON.stringify({ full_name: 'Meera Kapoor', line1: 'B-42, Defence Colony', city: 'New Delhi', pincode: '110024', phone: '+91 98201 44512' }),
       '25–30 mins from South Delhi Flagship Hub',
       'Sanitized garment bag & complimentary steamer kit dispatched'
     );
-    await db.run(
-      `INSERT INTO booking_items (booking_id, dress_id, dress_name, dress_image, size, color, event_date, start_date, end_date, duration_days, rental_price, security_deposit, custom_measurements_json, styling_addons_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      b1.lastInsertRowid, 1, 'Maharani Zardozi Crimson Bridal Lehenga', '/images/dress-bridal-lehenga-1.jpg',
-      'M', 'Burgundy Crimson', '2026-12-05', '2026-12-04', '2026-12-06', 3, 24999, 15000,
-      JSON.stringify({ bust: 35, waist: 28, hip: 38 }),
-      JSON.stringify([{ id: 'jewellery', name: 'Royal Jadau Kundan Jewellery Rental', price: 3000 }, { id: 'dupatta', name: 'Double Dupatta Bridal Draping', price: 1500 }])
-    );
+    const b1Row = await db.get("SELECT id FROM bookings WHERE booking_code = 'NZ-2026-1001'");
+    if (b1Row && (await db.get('SELECT COUNT(*) as c FROM booking_items WHERE booking_id = ?', b1Row.id)).c === 0) {
+      await db.run(
+        `INSERT INTO booking_items (booking_id, dress_id, dress_name, dress_image, size, color, event_date, start_date, end_date, duration_days, rental_price, security_deposit, custom_measurements_json, styling_addons_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        b1Row.id, 1, 'Maharani Zardozi Crimson Bridal Lehenga', '/images/dress-bridal-lehenga-1.jpg',
+        'M', 'Burgundy Crimson', '2026-12-05', '2026-12-04', '2026-12-06', 3, 24999, 15000,
+        JSON.stringify({ bust: 35, waist: 28, hip: 38 }),
+        JSON.stringify([{ id: 'jewellery', name: 'Royal Jadau Kundan Jewellery Rental', price: 3000 }, { id: 'dupatta', name: 'Double Dupatta Bridal Draping', price: 1500 }])
+      );
+    }
 
-    const b2 = await db.run(
-      `INSERT INTO bookings (booking_code, user_id, status, payment_method, payment_mode, payment_status, subtotal_rental, styling_total, security_deposit, delivery_fee, discount_amount, coupon_code, total_payable, delivery_type, delivery_address_json, delivery_eta, delivery_partner_note)
+    await db.run(
+      `INSERT OR IGNORE INTO bookings (booking_code, user_id, status, payment_method, payment_mode, payment_status, subtotal_rental, styling_total, security_deposit, delivery_fee, discount_amount, coupon_code, total_payable, delivery_type, delivery_address_json, delivery_eta, delivery_partner_note)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      'NZ-2026-0984', 2, 'RETURNED', 'CARD', 'SANDBOX_DEMO', 'PAID_SANDBOX',
+      'NZ-2026-0984', brideUser.id, 'RETURNED', 'CARD', 'SANDBOX_DEMO', 'PAID_SANDBOX',
       10999, 0, 7000, 0, 1650, 'FESTIVE15', 16349,
       'SCHEDULED',
       JSON.stringify({ full_name: 'Meera Kapoor', line1: 'B-42, Defence Colony', city: 'New Delhi', pincode: '110024', phone: '+91 98201 44512' }),
       'Delivered on 2026-11-18',
       'Returned & cleared boutique inspection'
     );
-    await db.run(
-      `INSERT INTO booking_items (booking_id, dress_id, dress_name, dress_image, size, color, event_date, start_date, end_date, duration_days, rental_price, security_deposit)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      b2.lastInsertRowid, 8, 'Sitara Champagne Shimmer Sangeet Cape Lehenga', '/images/dress-sangeet-1.jpg',
-      'M', 'Champagne Gold', '2026-11-20', '2026-11-19', '2026-11-21', 3, 10999, 7000
-    );
-    await db.run(
-      `INSERT INTO returns (booking_id, booking_code, user_id, return_mode, pickup_date, pickup_slot, status, late_days, late_fee, damage_fee, condition_notes, refund_amount, refund_status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      b2.lastInsertRowid, 'NZ-2026-0984', 2, 'HOME_PICKUP', '2026-11-22', '10:00 AM – 1:00 PM', 'DEPOSIT_REFUNDED', 0, 0, 0, 'Passed 12-point quality check. Zero damage.', 7000, 'COMPLETED'
-    );
+    const b2Row = await db.get("SELECT id FROM bookings WHERE booking_code = 'NZ-2026-0984'");
+    if (b2Row && (await db.get('SELECT COUNT(*) as c FROM booking_items WHERE booking_id = ?', b2Row.id)).c === 0) {
+      await db.run(
+        `INSERT INTO booking_items (booking_id, dress_id, dress_name, dress_image, size, color, event_date, start_date, end_date, duration_days, rental_price, security_deposit)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        b2Row.id, 8, 'Sitara Champagne Shimmer Sangeet Cape Lehenga', '/images/dress-sangeet-1.jpg',
+        'M', 'Champagne Gold', '2026-11-20', '2026-11-19', '2026-11-21', 3, 10999, 7000
+      );
+    }
+    if (b2Row) {
+      await db.run(
+        `INSERT OR IGNORE INTO returns (booking_id, booking_code, user_id, return_mode, pickup_date, pickup_slot, status, late_days, late_fee, damage_fee, condition_notes, refund_amount, refund_status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        b2Row.id, 'NZ-2026-0984', brideUser.id, 'HOME_PICKUP', '2026-11-22', '10:00 AM – 1:00 PM', 'DEPOSIT_REFUNDED', 0, 0, 0, 'Passed 12-point quality check. Zero damage.', 7000, 'COMPLETED'
+      );
+    }
   }
 
   const ticketCount = (await db.get('SELECT COUNT(*) as c FROM support_tickets')).c;
   if (ticketCount === 0) {
     await db.run(
-      `INSERT INTO support_tickets (ticket_code, user_id, name, email, category, subject, message, status, admin_reply)
+      `INSERT OR IGNORE INTO support_tickets (ticket_code, user_id, name, email, category, subject, message, status, admin_reply)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      'SUP-4102', 2, 'Meera Kapoor', 'meera@example.com', 'Size & Fitting', 'Blouse margin request for Maharani Lehenga', 'Can your Defence Colony master tailor add 1.5 inch side margin on size M?', 'RESOLVED', 'Yes! We have noted 1.5-inch reversible margin tailoring on NZ-2026-1001 at zero extra charge.'
+      'SUP-4102', brideUser ? brideUser.id : null, 'Meera Kapoor', 'meera@example.com', 'Size & Fitting', 'Blouse margin request for Maharani Lehenga', 'Can your Defence Colony master tailor add 1.5 inch side margin on size M?', 'RESOLVED', 'Yes! We have noted 1.5-inch reversible margin tailoring on NZ-2026-1001 at zero extra charge.'
     );
   }
 }
