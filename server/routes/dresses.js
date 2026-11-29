@@ -26,6 +26,7 @@ router.get('/categories', asyncHandler(async (_req, res) => {
 router.get('/', asyncHandler(async (req, res) => {
   const {
     category,
+    gender,
     search,
     minPrice,
     maxPrice,
@@ -51,6 +52,10 @@ router.get('/', asyncHandler(async (req, res) => {
   if (bridalOnly === 'true') {
     joins.push('JOIN categories c ON c.slug = d.category_slug');
     where.push('c.is_bridal = 1');
+  }
+  if (gender && gender !== 'all') {
+    where.push("(LOWER(COALESCE(d.gender, 'women')) = LOWER(?) OR LOWER(COALESCE(d.gender, 'women')) = 'unisex')");
+    params.push(gender);
   }
   if (category && category !== 'all') {
     where.push('d.category_slug = ?');
@@ -164,8 +169,10 @@ router.get('/:idOrSlug', asyncHandler(async (req, res) => {
 }));
 
 router.post('/ai-recommend', asyncHandler(async (req, res) => {
-  const { occasion = '', budgetMax = 40000, preferredColor = '', styleVibe = '' } = req.body;
-  const all = (await db.all('SELECT * FROM dresses WHERE COALESCE(is_active, 1) = 1')).map(hydrateDress);
+  const { occasion = '', budgetMax = 40000, preferredColor = '', styleVibe = '', gender = 'all' } = req.body;
+  const all = (await db.all('SELECT * FROM dresses WHERE COALESCE(is_active, 1) = 1'))
+    .map(hydrateDress)
+    .filter((d) => gender === 'all' || (d.gender || 'women').toLowerCase() === gender.toLowerCase() || (d.gender || '').toLowerCase() === 'unisex');
   const scored = all.map((d) => {
     let score = d.rating_avg * 10;
     const reasons = [];

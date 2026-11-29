@@ -30,6 +30,7 @@ const EMPTY_DRESS = {
   name: '',
   designer: '',
   category_slug: 'bridal-lehenga',
+  gender: 'women',
   occasion: 'Wedding Ceremony',
   original_price: 250000,
   rental_price_3day: 14999,
@@ -66,6 +67,7 @@ export default function AdminDashboardPage() {
   // Inventory Search & Inline Rate Editing State
   const [invSearch, setInvSearch] = useState('');
   const [invCat, setInvCat] = useState('all');
+  const [invGender, setInvGender] = useState('all');
   const [rateDrafts, setRateDrafts] = useState({});
   const [savingRateId, setSavingRateId] = useState(null);
 
@@ -332,9 +334,10 @@ export default function AdminDashboardPage() {
 
   const filteredDresses = (overview?.dresses || []).filter((d) => {
     const matchesCat = invCat === 'all' || d.category_slug === invCat;
+    const matchesGender = invGender === 'all' || (d.gender || 'women') === invGender;
     const q = invSearch.trim().toLowerCase();
     const matchesSearch = !q || d.name.toLowerCase().includes(q) || d.designer.toLowerCase().includes(q);
-    return matchesCat && matchesSearch;
+    return matchesCat && matchesGender && matchesSearch;
   });
 
   return (
@@ -456,11 +459,26 @@ export default function AdminDashboardPage() {
               </label>
               <label className="font-semibold text-[#6C5D60]">
                 Category
-                <select value={newDress.category_slug} onChange={(e) => setNewDress({ ...newDress, category_slug: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F4] px-3 py-2 text-sm text-[#23191B]">
+                <select
+                  value={newDress.category_slug}
+                  onChange={(e) => {
+                    const slug = e.target.value;
+                    setNewDress({ ...newDress, category_slug: slug, gender: slug === 'mens-wedding-wear' ? 'men' : 'women' });
+                  }}
+                  className="mt-1 w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F4] px-3 py-2 text-sm text-[#23191B]"
+                >
                   {overview.categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                 </select>
               </label>
               <label className="font-semibold text-[#6C5D60]">
+                For (Women / Men)
+                <select value={newDress.gender} onChange={(e) => setNewDress({ ...newDress, gender: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F4] px-3 py-2 text-sm text-[#23191B]">
+                  <option value="women">Women</option>
+                  <option value="men">Men</option>
+                  <option value="unisex">Unisex</option>
+                </select>
+              </label>
+              <label className="font-semibold text-[#6C5D60] sm:col-span-2">
                 Occasion
                 <input placeholder="Wedding Ceremony" value={newDress.occasion} onChange={(e) => setNewDress({ ...newDress, occasion: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F4] px-3 py-2 text-sm text-[#23191B]" />
               </label>
@@ -684,6 +702,11 @@ export default function AdminDashboardPage() {
                   className="w-full rounded-full border border-[#E5DBD0] bg-[#FFFDF9] pl-9 pr-4 py-2"
                 />
               </div>
+              <select value={invGender} onChange={(e) => setInvGender(e.target.value)} className="rounded-full border border-[#E5DBD0] bg-[#FFFDF9] px-4 py-2">
+                <option value="all">All (Women &amp; Men)</option>
+                <option value="women">Women</option>
+                <option value="men">Men</option>
+              </select>
               <select value={invCat} onChange={(e) => setInvCat(e.target.value)} className="rounded-full border border-[#E5DBD0] bg-[#FFFDF9] px-4 py-2">
                 <option value="all">All Categories ({overview.dresses.length})</option>
                 {overview.categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
@@ -1070,6 +1093,14 @@ export default function AdminDashboardPage() {
                 </select>
               </label>
               <label className="font-semibold text-[#6C5D60]">
+                For (Women / Men)
+                <select value={editingDress.gender || 'women'} onChange={(e) => setEditingDress({ ...editingDress, gender: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F4] px-3 py-2 text-sm text-[#23191B]">
+                  <option value="women">Women</option>
+                  <option value="men">Men</option>
+                  <option value="unisex">Unisex</option>
+                </select>
+              </label>
+              <label className="font-semibold text-[#6C5D60] sm:col-span-2">
                 Occasion
                 <input value={editingDress.occasion} onChange={(e) => setEditingDress({ ...editingDress, occasion: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F4] px-3 py-2 text-sm text-[#23191B]" />
               </label>

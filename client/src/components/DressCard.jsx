@@ -54,6 +54,9 @@ export default function DressCard({ dress }) {
           <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-[#FFFDF9]/90 text-[#6B1D2F] border border-[#C69C5E]/40">
             Save {savingsPercent}%
           </span>
+          <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-[#FFFDF9]/90 text-[#23191B] border border-[#E5DBD0]">
+            {dress.gender === 'men' ? 'Men' : dress.gender === 'unisex' ? 'Unisex' : 'Women'}
+          </span>
         </div>
 
         <div className="absolute top-3 right-3 flex flex-col gap-2">

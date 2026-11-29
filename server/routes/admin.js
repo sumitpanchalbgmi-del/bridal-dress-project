@@ -194,6 +194,7 @@ router.post('/dresses', asyncHandler(async (req, res) => {
     images = ['/images/dress-bridal-lehenga-1.jpg'],
     express_hub_pincodes = ['110024', '400050'],
     matching_jewellery = [],
+    gender,
     is_featured = false,
     is_trending = false,
     is_bestseller = false,
@@ -202,6 +203,10 @@ router.post('/dresses', asyncHandler(async (req, res) => {
   if (!name?.trim() || !designer?.trim() || !category_slug || !rental_price_3day) {
     return res.status(400).json({ error: 'Name, designer, category, and 3-day rental rate are required.' });
   }
+
+  const resolvedGender = ['women', 'men', 'unisex'].includes(String(gender || '').toLowerCase())
+    ? String(gender).toLowerCase()
+    : (category_slug === 'mens-wedding-wear' ? 'men' : 'women');
 
   const rateErr = validateRates({ original_price, rental_price_3day, rental_price_5day, rental_price_7day, security_deposit });
   if (rateErr) return res.status(400).json({ error: rateErr });
@@ -228,8 +233,8 @@ router.post('/dresses', asyncHandler(async (req, res) => {
       original_price, rental_price_3day, rental_price_5day, rental_price_7day, security_deposit,
       sizes_json, size_stock_json, colors_json, fabric, embroidery, description,
       images_json, view_360_json, is_featured, is_trending, is_bestseller,
-      express_hub_pincodes_json, matching_jewellery_json, is_active
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      express_hub_pincodes_json, matching_jewellery_json, gender, is_active
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
     slug, name.trim(), designer.trim(), category_slug, occasion.trim(),
     mrp, r3, r5, r7, dep,
     JSON.stringify(parsedSizes), JSON.stringify(finalStock), JSON.stringify(parsedColors),
@@ -237,7 +242,7 @@ router.post('/dresses', asyncHandler(async (req, res) => {
     JSON.stringify(parsedImages),
     JSON.stringify(parsedImages.map((img, i) => ({ angle: i === 0 ? 'Front Silhouette' : `Detail View ${i + 1}`, image: img, note: 'Atelier Studio Preview' }))),
     is_featured ? 1 : 0, is_trending ? 1 : 0, is_bestseller ? 1 : 0,
-    JSON.stringify(parsedHubs), JSON.stringify(parsedJewellery)
+    JSON.stringify(parsedHubs), JSON.stringify(parsedJewellery), resolvedGender
   );
 
   const dress = hydrateDress(await db.get('SELECT * FROM dresses WHERE id = ?', resInsert.lastInsertRowid));
@@ -267,11 +272,16 @@ router.put('/dresses/:id', asyncHandler(async (req, res) => {
     images,
     express_hub_pincodes,
     matching_jewellery,
+    gender,
     is_featured,
     is_trending,
     is_bestseller,
     is_active,
   } = req.body;
+
+  const resolvedGender = ['women', 'men', 'unisex'].includes(String(gender || '').toLowerCase())
+    ? String(gender).toLowerCase()
+    : (existing.gender || (category_slug === 'mens-wedding-wear' ? 'men' : 'women'));
 
   const rateErr = validateRates({ original_price, rental_price_3day, rental_price_5day, rental_price_7day, security_deposit });
   if (rateErr) return res.status(400).json({ error: rateErr });
@@ -294,7 +304,7 @@ router.put('/dresses/:id', asyncHandler(async (req, res) => {
          fabric = ?, embroidery = ?, description = ?,
          images_json = ?, view_360_json = ?,
          express_hub_pincodes_json = ?, matching_jewellery_json = ?,
-         is_featured = ?, is_trending = ?, is_bestseller = ?, is_active = ?
+         gender = ?, is_featured = ?, is_trending = ?, is_bestseller = ?, is_active = ?
      WHERE id = ?`,
     String(name).trim(),
     String(designer).trim(),
@@ -315,6 +325,7 @@ router.put('/dresses/:id', asyncHandler(async (req, res) => {
     JSON.stringify(nextImages.map((img, i) => ({ angle: i === 0 ? 'Front Silhouette' : `Detail View ${i + 1}`, image: img, note: 'Atelier Studio Preview' }))),
     JSON.stringify(nextHubs),
     JSON.stringify(nextJewellery),
+    resolvedGender,
     is_featured !== undefined ? (is_featured ? 1 : 0) : existing.is_featured,
     is_trending !== undefined ? (is_trending ? 1 : 0) : existing.is_trending,
     is_bestseller !== undefined ? (is_bestseller ? 1 : 0) : existing.is_bestseller,

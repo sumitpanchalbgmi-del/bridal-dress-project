@@ -14,7 +14,8 @@ export default function HomePage() {
   const [coupons, setCoupons] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [aiQuery, setAiQuery] = useState({ occasion: 'Wedding Ceremony', budgetMax: 25000, preferredColor: 'Burgundy', styleVibe: 'Zardozi' });
+  const [wardrobeTab, setWardrobeTab] = useState('all');
+  const [aiQuery, setAiQuery] = useState({ gender: 'women', occasion: 'Wedding Ceremony', budgetMax: 25000, preferredColor: 'Burgundy', styleVibe: 'Zardozi' });
   const [aiPicks, setAiPicks] = useState([]);
   const [loadingAi, setLoadingAi] = useState(false);
   const { addToast } = useToast();
@@ -99,17 +100,17 @@ export default function HomePage() {
             </p>
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
-                to="/explore"
+                to="/explore?gender=women"
                 className="btn-champagne px-7 py-3.5 rounded-full text-sm font-semibold inline-flex items-center gap-2"
               >
-                Explore Collection
+                Shop Women
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                to="/bridal-collection"
+                to="/explore?gender=men"
                 className="px-7 py-3.5 rounded-full text-sm font-semibold border border-[#E9C6CA]/60 bg-[#6B1D2F]/80 hover:bg-[#6B1D2F] text-[#FAF8F4] backdrop-blur-md transition-all"
               >
-                Book Your Outfit
+                Shop Men
               </Link>
               <Link
                 to="/virtual-try-on"
@@ -131,13 +132,39 @@ export default function HomePage() {
               Shop by Ceremony &amp; Silhouette
             </h2>
           </div>
-          <Link to="/explore" className="text-sm font-semibold text-[#6B1D2F] inline-flex items-center gap-1.5 hover:underline">
-            View all 11 categories <ArrowRight className="w-4 h-4" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex rounded-full bg-[#F2ECE4] border border-[#E5DBD0] p-1 text-xs font-semibold">
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'women', label: 'Women' },
+                { id: 'men', label: 'Men' },
+              ].map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => setWardrobeTab(w.id)}
+                  className={`px-3.5 py-1.5 rounded-full transition-colors ${
+                    wardrobeTab === w.id ? 'bg-[#6B1D2F] text-white' : 'text-[#6C5D60]'
+                  }`}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+            <Link to="/explore" className="text-sm font-semibold text-[#6B1D2F] inline-flex items-center gap-1.5 hover:underline">
+              View all categories <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-          {categories.map((cat) => (
+          {categories
+            .filter((cat) => {
+              if (wardrobeTab === 'men') return cat.slug === 'mens-wedding-wear';
+              if (wardrobeTab === 'women') return cat.slug !== 'mens-wedding-wear';
+              return true;
+            })
+            .map((cat) => (
             <Link
               key={cat.slug}
               to={`/explore?category=${cat.slug}`}
@@ -195,6 +222,24 @@ export default function HomePage() {
               </p>
 
               <form onSubmit={runAiCurator} className="space-y-3 bg-[#FFFDF9] p-5 rounded-2xl border border-[#E5DBD0]">
+                <div className="flex rounded-full bg-[#F2ECE4] p-1 text-xs font-semibold">
+                  {[
+                    { id: 'women', label: 'For Women' },
+                    { id: 'men', label: 'For Men' },
+                    { id: 'all', label: 'Both' },
+                  ].map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setAiQuery({ ...aiQuery, gender: g.id })}
+                      className={`flex-1 py-1.5 rounded-full transition-colors ${
+                        aiQuery.gender === g.id ? 'bg-[#6B1D2F] text-white' : 'text-[#6C5D60]'
+                      }`}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block text-xs font-semibold text-[#6C5D60]">
                     Occasion

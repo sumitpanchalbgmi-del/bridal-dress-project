@@ -1,18 +1,18 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ShoppingBag, Heart, User, Menu, X, Sparkles, ShieldCheck, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
 const navLinks = [
-  { to: '/explore', label: 'Explore Dresses' },
+  { to: '/explore', label: 'Explore' },
+  { to: '/explore?gender=women', label: 'Women' },
+  { to: '/explore?gender=men', label: 'Men' },
   { to: '/bridal-collection', label: 'Bridal' },
   { to: '/wedding-collection', label: 'Wedding' },
   { to: '/virtual-try-on', label: 'Virtual Fit' },
-  { to: '/makeup-styling', label: 'Makeup & Styling' },
-  { to: '/how-it-works', label: 'How It Works' },
+  { to: '/makeup-styling', label: 'Styling' },
   { to: '/offers', label: 'Offers' },
-  { to: '/track-delivery', label: 'Track' },
 ];
 
 export default function Navbar() {
@@ -21,6 +21,15 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const isLinkActive = (to) => {
+    const [targetPath, targetQuery] = to.split('?');
+    if (location.pathname !== targetPath) return false;
+    if (targetQuery) return location.search.includes(targetQuery);
+    if (targetPath === '/explore') return !location.search.includes('gender=');
+    return true;
+  };
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -55,17 +64,15 @@ export default function Navbar() {
 
           <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-[#23191B]">
             {navLinks.map((link) => (
-              <NavLink
+              <Link
                 key={link.to}
                 to={link.to}
-                className={({ isActive }) =>
-                  `transition-colors hover:text-[#6B1D2F] whitespace-nowrap ${
-                    isActive ? 'text-[#6B1D2F] font-semibold underline decoration-[#C69C5E] underline-offset-8' : ''
-                  }`
-                }
+                className={`transition-colors hover:text-[#6B1D2F] whitespace-nowrap ${
+                  isLinkActive(link.to) ? 'text-[#6B1D2F] font-semibold underline decoration-[#C69C5E] underline-offset-8' : ''
+                }`}
               >
                 {link.label}
-              </NavLink>
+              </Link>
             ))}
           </nav>
 

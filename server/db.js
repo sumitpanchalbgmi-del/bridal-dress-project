@@ -325,6 +325,7 @@ async function runMigrationsAndSeed() {
       express_hub_pincodes_json TEXT NOT NULL DEFAULT '[]',
       matching_partner_dress_id INTEGER DEFAULT NULL,
       matching_jewellery_json TEXT NOT NULL DEFAULT '[]',
+      gender TEXT NOT NULL DEFAULT 'women',
       is_active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -502,6 +503,10 @@ async function runMigrationsAndSeed() {
   const dressCols = (await db.all('PRAGMA table_info(dresses)')).map((c) => c.name);
   if (!dressCols.includes('is_active')) {
     await db.exec('ALTER TABLE dresses ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1;');
+  }
+  if (!dressCols.includes('gender')) {
+    await db.exec("ALTER TABLE dresses ADD COLUMN gender TEXT NOT NULL DEFAULT 'women';");
+    await db.exec("UPDATE dresses SET gender = 'men' WHERE category_slug = 'mens-wedding-wear';");
   }
 
   await db.exec(`
@@ -970,7 +975,8 @@ async function seedInitialData() {
         is_bestseller: 1,
         express_hubs: ['110024', '110001', '400050', '560001'],
         matching_partner_dress_id: 1,
-        jewellery: ['Emerald & Pearl Groom Sarpech', 'Layered Pearl Kantha']
+        jewellery: ['Emerald & Pearl Groom Sarpech', 'Layered Pearl Kantha'],
+        gender: 'men'
       }
     ];
 
@@ -986,7 +992,93 @@ async function seedInitialData() {
         d.is_featured, d.is_trending, d.is_bestseller,
         JSON.stringify(d.express_hubs), d.matching_partner_dress_id, JSON.stringify(d.jewellery)
       );
+      if (d.gender === 'men') {
+        await db.run("UPDATE dresses SET gender = 'men' WHERE slug = ?", d.slug);
+      }
     }
+  }
+
+  // Ensure additional Men's Wedding Wear styles exist even on already-seeded cloud DBs
+  const extraMensOutfits = [
+    {
+      slug: 'nawab-champagne-jodhpuri-bandhgala',
+      name: 'Nawab Champagne Gold Jodhpuri Bandhgala Set',
+      designer: 'Sabyasachi Groom Edit',
+      category_slug: 'mens-wedding-wear',
+      occasion: 'Reception',
+      original_price: 165000,
+      rental_price_3day: 9999,
+      rental_price_5day: 12999,
+      rental_price_7day: 15999,
+      security_deposit: 6000,
+      sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+      stock: { S: 1, M: 2, L: 2, XL: 2, XXL: 1 },
+      colors: ['Champagne Gold', 'Ivory'],
+      fabric: 'Matka Raw Silk',
+      embroidery: 'Handcrafted Antique Zari Collar & Pocket Square',
+      description: 'Tailored Champagne Jodhpuri bandhgala jacket paired with ivory silk trousers—ideal for Receptions, Sangeet nights, and Engagement ceremonies.',
+      images: ['/images/dress-mens-1.jpg'],
+      view360: [{ angle: 'Front Tailored Fit', image: '/images/dress-mens-1.jpg', note: 'Sharp Jodhpuri shoulder cut' }],
+      rating_avg: 4.8,
+      review_count: 11,
+      is_featured: 0,
+      is_trending: 1,
+      is_bestseller: 0,
+      express_hubs: ['110024', '400050', '560001'],
+      matching_partner_dress_id: 4,
+      jewellery: ['Antique Gold Brooch & Cufflinks'],
+      gender: 'men'
+    },
+    {
+      slug: 'sultan-burgundy-velvet-sangeet-sherwani',
+      name: 'Sultan Burgundy Velvet Indo-Western Sherwani',
+      designer: 'Tarun Tahiliani Men',
+      category_slug: 'mens-wedding-wear',
+      occasion: 'Sangeet',
+      original_price: 185000,
+      rental_price_3day: 10999,
+      rental_price_5day: 13999,
+      rental_price_7day: 16999,
+      security_deposit: 7000,
+      sizes: ['S', 'M', 'L', 'XL'],
+      stock: { S: 1, M: 2, L: 2, XL: 1 },
+      colors: ['Burgundy', 'Champagne Gold'],
+      fabric: 'Silk Velvet & Crepe',
+      embroidery: 'Subtle Geometric Tilla & Antique Metal Buttons',
+      description: 'Opulent burgundy velvet open-front Indo-Western sherwani with draped kurta and tailored churidar for Sangeet and Cocktail evenings.',
+      images: ['/images/dress-mens-1.jpg'],
+      view360: [{ angle: 'Front Silhouette', image: '/images/dress-mens-1.jpg', note: 'Velvet asymmetrical drape' }],
+      rating_avg: 4.9,
+      review_count: 14,
+      is_featured: 1,
+      is_trending: 1,
+      is_bestseller: 0,
+      express_hubs: ['110024', '110001', '400050'],
+      matching_partner_dress_id: 1,
+      jewellery: ['Layered Pearl Kantha', 'Burgundy Velvet Pocket Square'],
+      gender: 'men'
+    }
+  ];
+
+  for (const m of extraMensOutfits) {
+    await db.run(
+      `INSERT OR IGNORE INTO dresses (
+        slug, name, designer, category_slug, occasion,
+        original_price, rental_price_3day, rental_price_5day, rental_price_7day, security_deposit,
+        sizes_json, size_stock_json, colors_json, fabric, embroidery, description,
+        images_json, view_360_json, rating_avg, review_count,
+        is_featured, is_trending, is_bestseller, express_hub_pincodes_json,
+        matching_partner_dress_id, matching_jewellery_json, gender
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      m.slug, m.name, m.designer, m.category_slug, m.occasion,
+      m.original_price, m.rental_price_3day, m.rental_price_5day, m.rental_price_7day, m.security_deposit,
+      JSON.stringify(m.sizes), JSON.stringify(m.stock), JSON.stringify(m.colors),
+      m.fabric, m.embroidery, m.description,
+      JSON.stringify(m.images), JSON.stringify(m.view360),
+      m.rating_avg, m.review_count,
+      m.is_featured, m.is_trending, m.is_bestseller,
+      JSON.stringify(m.express_hubs), m.matching_partner_dress_id, JSON.stringify(m.jewellery), m.gender
+    );
   }
 
   const couponCount = (await db.get('SELECT COUNT(*) as c FROM coupons')).c;

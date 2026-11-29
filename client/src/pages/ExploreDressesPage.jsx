@@ -19,6 +19,7 @@ export default function ExploreDressesPage() {
   const [loading, setLoading] = useState(true);
 
   const [filters, setFilters] = useState({
+    gender: searchParams.get('gender') || 'all',
     category: searchParams.get('category') || 'all',
     search: searchParams.get('search') || '',
     size: 'all',
@@ -34,10 +35,12 @@ export default function ExploreDressesPage() {
   });
 
   useEffect(() => {
+    const gen = searchParams.get('gender');
     const cat = searchParams.get('category');
     const q = searchParams.get('search');
     setFilters((prev) => ({
       ...prev,
+      gender: gen || 'all',
       ...(cat ? { category: cat } : {}),
       ...(q !== null ? { search: q } : {}),
     }));
@@ -64,6 +67,7 @@ export default function ExploreDressesPage() {
 
   const resetFilters = () => {
     setFilters({
+      gender: 'all',
       category: 'all',
       search: '',
       size: 'all',
@@ -113,8 +117,34 @@ export default function ExploreDressesPage() {
         </div>
       </div>
 
-      {/* Category Pills */}
-      <div className="flex gap-2 overflow-x-auto pb-2">
+      {/* Men / Women Segmented Toggle + Category Pills */}
+      <div className="space-y-3">
+        <div className="inline-flex rounded-full bg-[#F2ECE4] border border-[#E5DBD0] p-1 text-xs font-semibold">
+          {[
+            { id: 'all', label: 'All Outfits' },
+            { id: 'women', label: 'Women’s Couture' },
+            { id: 'men', label: 'Men’s Wedding Wear' },
+          ].map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => {
+                setFilters((prev) => ({
+                  ...prev,
+                  gender: g.id,
+                  category: g.id === 'men' ? 'mens-wedding-wear' : (prev.category === 'mens-wedding-wear' && g.id === 'women' ? 'all' : prev.category),
+                }));
+              }}
+              className={`px-4 py-2 rounded-full transition-colors ${
+                filters.gender === g.id ? 'bg-[#6B1D2F] text-white' : 'text-[#6C5D60] hover:text-[#23191B]'
+              }`}
+            >
+              {g.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex gap-2 overflow-x-auto pb-2">
         <button
           onClick={() => setFilters({ ...filters, category: 'all' })}
           className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
@@ -134,6 +164,7 @@ export default function ExploreDressesPage() {
             {cat.name}
           </button>
         ))}
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-12 gap-8">
@@ -147,6 +178,19 @@ export default function ExploreDressesPage() {
               <RotateCcw className="w-3 h-3" /> Reset
             </button>
           </div>
+
+          <label className="block text-xs font-semibold text-[#6C5D60]">
+            Wardrobe (Men / Women)
+            <select
+              value={filters.gender}
+              onChange={(e) => setFilters({ ...filters, gender: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F4] px-3 py-2 text-sm text-[#23191B]"
+            >
+              <option value="all">All (Women &amp; Men)</option>
+              <option value="women">Women</option>
+              <option value="men">Men</option>
+            </select>
+          </label>
 
           <label className="block text-xs font-semibold text-[#6C5D60]">
             Size
