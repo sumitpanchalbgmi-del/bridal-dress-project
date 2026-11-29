@@ -24,6 +24,15 @@ const SAMPLE_ATELIER_IMAGES = [
   '/images/dress-indowestern-1.jpg',
   '/images/dress-party-1.jpg',
   '/images/dress-mens-1.jpg',
+  '/images/dress-mens-2.jpg',
+  '/images/dress-mens-3.jpg',
+  '/images/dress-mens-4.jpg',
+  '/images/dress-mens-5.jpg',
+  '/images/dress-mens-6.jpg',
+  '/images/dress-mens-7.jpg',
+  '/images/dress-mens-8.jpg',
+  '/images/dress-mens-9.jpg',
+  '/images/dress-mens-10.jpg',
 ];
 
 const EMPTY_DRESS = {
