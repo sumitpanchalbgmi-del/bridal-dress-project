@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight, Sparkles, ShieldCheck, Truck, Ruler, RotateCcw,
-  Star, Tag, Instagram, Mail, Headphones, Wand2, HeartHandshake
+  Star, Tag, Instagram, Mail, Headphones, Wand2, HeartHandshake, IndianRupee
 } from 'lucide-react';
 import { apiRequest, formatINR } from '../services/api';
 import DressCard from '../components/DressCard';
@@ -11,6 +11,7 @@ import { useToast } from '../context/ToastContext';
 export default function HomePage() {
   const [categories, setCategories] = useState([]);
   const [dresses, setDresses] = useState([]);
+  const [budgetDresses, setBudgetDresses] = useState([]);
   const [coupons, setCoupons] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -24,12 +25,14 @@ export default function HomePage() {
     Promise.all([
       apiRequest('/dresses/categories'),
       apiRequest('/dresses'),
+      apiRequest('/dresses?maxPrice=1999&sort=featured'),
       apiRequest('/coupons'),
       apiRequest('/reviews/recent'),
     ])
-      .then(([catRes, dressRes, couponRes, revRes]) => {
+      .then(([catRes, dressRes, budgetRes, couponRes, revRes]) => {
         setCategories(catRes.categories || []);
         setDresses(dressRes.dresses || []);
+        setBudgetDresses((budgetRes.dresses || []).slice(0, 4));
         setCoupons(couponRes.coupons || []);
         setReviews(revRes.reviews || []);
       })
@@ -69,6 +72,7 @@ export default function HomePage() {
   const featured = dresses.filter((d) => d.is_featured).slice(0, 4);
   const trending = dresses.filter((d) => d.is_trending).slice(0, 4);
   const bestsellers = dresses.filter((d) => d.is_bestseller).slice(0, 4);
+  const budgetPicks = dresses.filter((d) => d.rental_price_3day <= 1999).slice(0, 4);
 
   return (
     <div className="space-y-20 pb-8">
@@ -199,12 +203,41 @@ export default function HomePage() {
             Explore Bridal Vault →
           </Link>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {featured.map((d) => (
             <DressCard key={d.id} dress={d} />
           ))}
         </div>
       </section>
+
+      {/* 3b. Budget Under ₹2000 Section */}
+      {budgetPicks.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6 sm:mb-8">
+            <div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 border border-green-200 text-[11px] font-semibold uppercase tracking-widest text-green-700 mb-2">
+                💚 Best Value
+              </span>
+              <p className="text-xs uppercase tracking-[0.25em] text-[#A57C40] font-semibold">Celebrate Without Overspending</p>
+              <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#23191B] mt-1">
+                Under ₹2,000 — Look Amazing, Spend Smart
+              </h2>
+              <p className="text-sm text-[#6C5D60] mt-1">Premium outfits starting at just ₹799 for 3 days.</p>
+            </div>
+            <Link
+              to="/explore?maxPrice=1999&sort=price_asc"
+              className="text-sm font-semibold text-[#6B1D2F] inline-flex items-center gap-1.5 hover:underline whitespace-nowrap"
+            >
+              View All Budget Picks <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {budgetPicks.map((d) => (
+              <DressCard key={d.id} dress={d} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 4. AI Outfit Recommendation Curator */}
       <section className="bg-[#F2ECE4] border-y border-[#E5DBD0] py-16">
@@ -344,7 +377,7 @@ export default function HomePage() {
               Explore All →
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {trending.map((d) => (
               <DressCard key={d.id} dress={d} />
             ))}
@@ -363,7 +396,7 @@ export default function HomePage() {
               Wedding Collection →
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {bestsellers.map((d) => (
               <DressCard key={d.id} dress={d} />
             ))}

@@ -44,8 +44,8 @@ export default function Navbar() {
       {/* Top Announcement Bar */}
       <div className="bg-[#6B1D2F] text-[#FAF8F4] text-xs py-2 px-4 text-center tracking-wide">
         <span className="inline-flex items-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 text-[#E9C6CA]" />
-          <span>
+          <Sparkles className="w-3.5 h-3.5 text-[#E9C6CA] shrink-0" />
+          <span className="line-clamp-1">
             Look Like a Dream. Pay Only for the Occasion. • Use <strong className="text-[#E9C6CA]">FIRSTLUXE20</strong> for 20% off your first bridal rental
           </span>
         </span>

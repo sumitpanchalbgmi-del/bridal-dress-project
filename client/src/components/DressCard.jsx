@@ -89,32 +89,32 @@ export default function DressCard({ dress }) {
         </div>
       </Link>
 
-      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+      <div className="p-3 sm:p-5 flex-1 flex flex-col justify-between gap-2 sm:gap-3">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-[#A57C40] font-semibold">{dress.designer}</p>
+          <p className="text-[10px] uppercase tracking-[0.18em] text-[#A57C40] font-semibold">{dress.designer}</p>
           <Link to={`/dress/${dress.slug}`}>
-            <h3 className="font-display text-xl font-semibold text-[#23191B] leading-snug mt-1 group-hover:text-[#6B1D2F] transition-colors line-clamp-2">
+            <h3 className="font-display text-base sm:text-xl font-semibold text-[#23191B] leading-snug mt-1 group-hover:text-[#6B1D2F] transition-colors line-clamp-2">
               {dress.name}
             </h3>
           </Link>
         </div>
 
-        <div className="space-y-2 pt-2 border-t border-[#EFE7DC]">
+        <div className="space-y-1.5 pt-2 border-t border-[#EFE7DC]">
           <div className="flex items-baseline justify-between gap-2">
             <div>
-              <span className="text-lg font-bold text-[#6B1D2F]">{formatINR(dress.rental_price_3day)}</span>
+              <span className="text-base sm:text-lg font-bold text-[#6B1D2F]">{formatINR(dress.rental_price_3day)}</span>
               <span className="text-xs text-[#6C5D60]"> / 3 days</span>
             </div>
-            <span className="text-xs text-[#6C5D60] line-through">MRP {formatINR(dress.original_price)}</span>
+            <span className="text-xs text-[#6C5D60] line-through hidden sm:block">MRP {formatINR(dress.original_price)}</span>
           </div>
           <div className="flex items-center justify-between text-xs text-[#6C5D60]">
-            <span>Sizes: {dress.sizes?.join(', ')}</span>
+            <span className="truncate">Sizes: {dress.sizes?.join(', ')}</span>
             <Link
               to={`/dress/${dress.slug}`}
-              className="inline-flex items-center gap-1 font-semibold text-[#6B1D2F] hover:underline"
+              className="inline-flex items-center gap-1 font-semibold text-[#6B1D2F] hover:underline shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#C69C5E]" />
-              Book / Fit
+              <span className="hidden sm:inline">Book / </span>Fit
             </Link>
           </div>
         </div>
